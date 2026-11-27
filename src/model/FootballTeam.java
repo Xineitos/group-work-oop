@@ -9,10 +9,12 @@ public class FootballTeam implements Serializable {
 
     private String teamId;
     private String name;
+    private String parish;
     private String homeGround;
-    private String coach;
+    private String coach; // head coach name
     private boolean registrationStatus; // true = active, false = suspended
     private ArrayList<Player> players;
+    private ArrayList<Coach> coaches;
 
     // Season stats
     private int wins;
@@ -21,14 +23,16 @@ public class FootballTeam implements Serializable {
     private int goalsFor;
     private int goalsAgainst;
 
-    public FootballTeam(String teamId, String name, String homeGround,
+    public FootballTeam(String teamId, String name, String parish, String homeGround,
                         String coach, boolean registrationStatus) {
         this.teamId = teamId;
         this.name = name;
+        this.parish = parish;
         this.homeGround = homeGround;
         this.coach = coach;
         this.registrationStatus = registrationStatus;
         this.players = new ArrayList<Player>();
+        this.coaches = new ArrayList<Coach>();
         this.wins = 0;
         this.draws = 0;
         this.losses = 0;
@@ -47,6 +51,29 @@ public class FootballTeam implements Serializable {
 
     public int getMatchesPlayed() {
         return wins + draws + losses;
+    }
+
+    public void addCoach(Coach coach) {
+        coaches.add(coach);
+    }
+
+    public boolean removeCoach(String coachId) {
+        Iterator<Coach> it = coaches.iterator();
+        while (it.hasNext()) {
+            Coach c = it.next();
+            if (c.getId().equals(coachId)) {
+                it.remove();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public Coach findCoachById(String coachId) {
+        for (Coach c : coaches) {
+            if (c.getId().equals(coachId)) return c;
+        }
+        return null;
     }
 
     public void addPlayer(Player player) {
@@ -97,11 +124,16 @@ public class FootballTeam implements Serializable {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
+    public String getParish() { return parish; }
+    public void setParish(String parish) { this.parish = parish; }
+
     public String getHomeGround() { return homeGround; }
     public void setHomeGround(String homeGround) { this.homeGround = homeGround; }
 
     public String getCoach() { return coach; }
     public void setCoach(String coach) { this.coach = coach; }
+
+    public ArrayList<Coach> getCoaches() { return coaches; }
 
     public boolean isRegistrationStatus() { return registrationStatus; }
     public void setRegistrationStatus(boolean registrationStatus) {
@@ -118,7 +150,7 @@ public class FootballTeam implements Serializable {
 
     @Override
     public String toString() {
-        return "FootballTeam[" + teamId + " | " + name + " | " + homeGround +
+        return "FootballTeam[" + teamId + " | " + name + " | " + parish + " | " + homeGround +
                " | Pts: " + getPoints() + " | W" + wins + " D" + draws + " L" + losses +
                " | GD: " + getGoalDifference() + " | Active: " + registrationStatus + "]";
     }

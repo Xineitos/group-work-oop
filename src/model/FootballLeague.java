@@ -30,6 +30,7 @@ public class FootballLeague implements Serializable {
     private int nextFixtureNumber;
     private int nextOfficialNumber;
     private int nextTicketNumber;
+    private int nextCoachNumber;
 
     public FootballLeague(String leagueName) {
         this.leagueName = leagueName;
@@ -44,11 +45,12 @@ public class FootballLeague implements Serializable {
         this.nextFixtureNumber = 1;
         this.nextOfficialNumber = 1;
         this.nextTicketNumber = 1;
+        this.nextCoachNumber = 1;
     }
 
     // -------------------- Teams --------------------
 
-    public FootballTeam registerTeam(String name, String homeGround, String coach)
+    public FootballTeam registerTeam(String name, String parish, String homeGround, String coach)
             throws KPFLException {
         for (FootballTeam t : teams) {
             if (t.getName().equalsIgnoreCase(name)) {
@@ -56,7 +58,7 @@ public class FootballLeague implements Serializable {
             }
         }
         String id = "TEAM" + String.format("%03d", nextTeamNumber++);
-        FootballTeam team = new FootballTeam(id, name, homeGround, coach, true);
+        FootballTeam team = new FootballTeam(id, name, parish, homeGround, coach, true);
         teams.add(team);
         return team;
     }
@@ -112,6 +114,25 @@ public class FootballLeague implements Serializable {
             count += t.getPlayers().size();
         }
         return count + 1;
+    }
+
+    // -------------------- Coaches --------------------
+
+    public Coach registerCoach(String teamId, String name, String gender, int age,
+                               String qualification, String coachingRole)
+            throws KPFLException {
+        FootballTeam team = findTeamById(teamId);
+        if (team == null) throw new KPFLException("Team not found: " + teamId);
+        String coachId = "COA" + String.format("%03d", nextCoachNumber++);
+        Coach coach = new Coach(coachId, name, gender, age, qualification, coachingRole, team.getName());
+        team.addCoach(coach);
+        return coach;
+    }
+
+    public boolean removeCoachFromTeam(String teamId, String coachId) throws KPFLException {
+        FootballTeam team = findTeamById(teamId);
+        if (team == null) throw new KPFLException("Team not found: " + teamId);
+        return team.removeCoach(coachId);
     }
 
     // -------------------- Officials --------------------

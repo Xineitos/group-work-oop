@@ -1,5 +1,6 @@
 package ui;
 
+import model.Coach;
 import model.Fixture;
 import model.FootballLeague;
 import model.FootballTeam;
@@ -43,13 +44,15 @@ public class Menu {
             switch (choice) {
                 case 1: teamMenu(); break;
                 case 2: playerMenu(); break;
-                case 3: officialsMenu(); break;
-                case 4: fixtureMenu(); break;
-                case 5: resultsMenu(); break;
-                case 6: stadiumMenu(); break;
-                case 7: ticketMenu(); break;
-                case 8: shopMenu(); break;
-                case 9: reportsMenu(); break;
+                case 3: coachMenu(); break;
+                case 4: officialsMenu(); break;
+                case 5: fixtureMenu(); break;
+                case 6: resultsMenu(); break;
+                case 7: stadiumMenu(); break;
+                case 8: ticketMenu(); break;
+                case 9: shopMenu(); break;
+                case 10: reportsMenu(); break;
+                case 11: searchMenu(); break;
                 case 0:
                     saveAndExit();
                     running = false;
@@ -66,16 +69,18 @@ public class Menu {
         System.out.println("\n========================================");
         System.out.println("         KPFL MANAGEMENT SYSTEM         ");
         System.out.println("========================================");
-        System.out.println("1. Team Management");
-        System.out.println("2. Player Management");
-        System.out.println("3. Match Officials");
-        System.out.println("4. Fixture Scheduling");
-        System.out.println("5. Match Results");
-        System.out.println("6. Stadium Management");
-        System.out.println("7. Ticket Sales");
-        System.out.println("8. Stadium Shop");
-        System.out.println("9. Reports");
-        System.out.println("0. Save & Exit");
+        System.out.println(" 1. Team Management");
+        System.out.println(" 2. Player Management");
+        System.out.println(" 3. Coach Management");
+        System.out.println(" 4. Match Officials");
+        System.out.println(" 5. Fixture Scheduling");
+        System.out.println(" 6. Match Results");
+        System.out.println(" 7. Stadium Management");
+        System.out.println(" 8. Ticket Sales");
+        System.out.println(" 9. Stadium Shop");
+        System.out.println("10. Reports");
+        System.out.println("11. Search");
+        System.out.println(" 0. Save & Exit");
         System.out.println("----------------------------------------");
     }
 
@@ -87,15 +92,17 @@ public class Menu {
             System.out.println("\n--- Team Management ---");
             System.out.println("1. Register team");
             System.out.println("2. View all teams");
-            System.out.println("3. Suspend team");
-            System.out.println("4. Reinstate team");
+            System.out.println("3. Update team details");
+            System.out.println("4. Suspend team");
+            System.out.println("5. Reinstate team");
             System.out.println("0. Back");
             int choice = readInt("Choice: ");
             switch (choice) {
                 case 1: registerTeam(); break;
                 case 2: viewTeams(); break;
-                case 3: suspendTeam(); break;
-                case 4: reinstateTeam(); break;
+                case 3: updateTeam(); break;
+                case 4: suspendTeam(); break;
+                case 5: reinstateTeam(); break;
                 case 0: back = true; break;
                 default: System.out.println("Invalid option.");
             }
@@ -105,16 +112,44 @@ public class Menu {
     private void registerTeam() {
         System.out.print("Team name: ");
         String name = scanner.nextLine().trim();
+        System.out.print("Parish: ");
+        String parish = scanner.nextLine().trim();
         System.out.print("Home ground: ");
         String homeGround = scanner.nextLine().trim();
-        System.out.print("Coach name: ");
+        System.out.print("Head coach name: ");
         String coach = scanner.nextLine().trim();
         try {
-            FootballTeam team = league.registerTeam(name, homeGround, coach);
+            FootballTeam team = league.registerTeam(name, parish, homeGround, coach);
             System.out.println("Team registered: " + team);
         } catch (KPFLException e) {
             System.out.println("Error: " + e.getMessage());
         }
+    }
+
+    private void updateTeam() {
+        System.out.print("Team ID to update: ");
+        String id = scanner.nextLine().trim();
+        FootballTeam team = league.findTeamById(id);
+        if (team == null) { System.out.println("Team not found."); return; }
+
+        System.out.println("Leave blank to keep current value.");
+        System.out.print("New name [" + team.getName() + "]: ");
+        String name = scanner.nextLine().trim();
+        if (!name.isEmpty()) team.setName(name);
+
+        System.out.print("New parish [" + team.getParish() + "]: ");
+        String parish = scanner.nextLine().trim();
+        if (!parish.isEmpty()) team.setParish(parish);
+
+        System.out.print("New home ground [" + team.getHomeGround() + "]: ");
+        String homeGround = scanner.nextLine().trim();
+        if (!homeGround.isEmpty()) team.setHomeGround(homeGround);
+
+        System.out.print("New head coach [" + team.getCoach() + "]: ");
+        String coach = scanner.nextLine().trim();
+        if (!coach.isEmpty()) team.setCoach(coach);
+
+        System.out.println("Team updated: " + team);
     }
 
     private void viewTeams() {
@@ -157,6 +192,7 @@ public class Menu {
             System.out.println("2. View players on team");
             System.out.println("3. Update player goals");
             System.out.println("4. Toggle player active status");
+            System.out.println("5. Remove player from team");
             System.out.println("0. Back");
             int choice = readInt("Choice: ");
             switch (choice) {
@@ -164,6 +200,7 @@ public class Menu {
                 case 2: viewPlayersOnTeam(); break;
                 case 3: updatePlayerGoals(); break;
                 case 4: togglePlayerStatus(); break;
+                case 5: removePlayer(); break;
                 case 0: back = true; break;
                 default: System.out.println("Invalid option.");
             }
@@ -233,6 +270,21 @@ public class Menu {
 
         player.setActiveStatus(!player.isActiveStatus());
         System.out.println("Status toggled. Active: " + player.isActiveStatus());
+    }
+
+    private void removePlayer() {
+        System.out.print("Team ID: ");
+        String teamId = scanner.nextLine().trim();
+        FootballTeam team = league.findTeamById(teamId);
+        if (team == null) { System.out.println("Team not found."); return; }
+
+        System.out.print("Player ID to remove: ");
+        String playerId = scanner.nextLine().trim();
+        if (team.removePlayer(playerId)) {
+            System.out.println("Player removed.");
+        } else {
+            System.out.println("Player not found on this team.");
+        }
     }
 
     // -------------------- Officials Menu --------------------
@@ -649,6 +701,136 @@ public class Menu {
                 default: System.out.println("Invalid option.");
             }
         }
+    }
+
+    // -------------------- Coach Menu --------------------
+
+    private void coachMenu() {
+        boolean back = false;
+        while (!back) {
+            System.out.println("\n--- Coach Management ---");
+            System.out.println("1. Add coach to team");
+            System.out.println("2. View coaches on team");
+            System.out.println("3. Remove coach from team");
+            System.out.println("0. Back");
+            int choice = readInt("Choice: ");
+            switch (choice) {
+                case 1: addCoach(); break;
+                case 2: viewCoaches(); break;
+                case 3: removeCoach(); break;
+                case 0: back = true; break;
+                default: System.out.println("Invalid option.");
+            }
+        }
+    }
+
+    private void addCoach() {
+        System.out.print("Team ID: ");
+        String teamId = scanner.nextLine().trim();
+        System.out.print("Coach name: ");
+        String name = scanner.nextLine().trim();
+        System.out.print("Gender: ");
+        String gender = scanner.nextLine().trim();
+        int age = readInt("Age: ");
+        System.out.print("Qualification: ");
+        String qualification = scanner.nextLine().trim();
+        System.out.print("Coaching role (e.g. Head Coach, Assistant): ");
+        String role = scanner.nextLine().trim();
+        try {
+            Coach coach = league.registerCoach(teamId, name, gender, age, qualification, role);
+            System.out.println("Coach added: " + coach);
+        } catch (KPFLException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void viewCoaches() {
+        System.out.print("Team ID: ");
+        String teamId = scanner.nextLine().trim();
+        FootballTeam team = league.findTeamById(teamId);
+        if (team == null) { System.out.println("Team not found."); return; }
+        if (team.getCoaches().isEmpty()) { System.out.println("No coaches on this team."); return; }
+        for (Coach c : team.getCoaches()) {
+            System.out.println(c);
+        }
+    }
+
+    private void removeCoach() {
+        System.out.print("Team ID: ");
+        String teamId = scanner.nextLine().trim();
+        System.out.print("Coach ID to remove: ");
+        String coachId = scanner.nextLine().trim();
+        try {
+            if (league.removeCoachFromTeam(teamId, coachId)) {
+                System.out.println("Coach removed.");
+            } else {
+                System.out.println("Coach not found on this team.");
+            }
+        } catch (KPFLException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    // -------------------- Search Menu --------------------
+
+    private void searchMenu() {
+        boolean back = false;
+        while (!back) {
+            System.out.println("\n--- Search ---");
+            System.out.println("1. Search team by name");
+            System.out.println("2. Search player by name");
+            System.out.println("3. Search official by name");
+            System.out.println("0. Back");
+            int choice = readInt("Choice: ");
+            switch (choice) {
+                case 1: searchTeam(); break;
+                case 2: searchPlayer(); break;
+                case 3: searchOfficial(); break;
+                case 0: back = true; break;
+                default: System.out.println("Invalid option.");
+            }
+        }
+    }
+
+    private void searchTeam() {
+        System.out.print("Enter team name (partial match): ");
+        String query = scanner.nextLine().trim().toLowerCase();
+        boolean found = false;
+        for (FootballTeam t : league.getTeams()) {
+            if (t.getName().toLowerCase().contains(query)) {
+                System.out.println(t);
+                found = true;
+            }
+        }
+        if (!found) System.out.println("No teams found matching: " + query);
+    }
+
+    private void searchPlayer() {
+        System.out.print("Enter player name (partial match): ");
+        String query = scanner.nextLine().trim().toLowerCase();
+        boolean found = false;
+        for (FootballTeam t : league.getTeams()) {
+            for (Player p : t.getPlayers()) {
+                if (p.getName().toLowerCase().contains(query)) {
+                    System.out.println(p + " [Team: " + t.getName() + "]");
+                    found = true;
+                }
+            }
+        }
+        if (!found) System.out.println("No players found matching: " + query);
+    }
+
+    private void searchOfficial() {
+        System.out.print("Enter official name (partial match): ");
+        String query = scanner.nextLine().trim().toLowerCase();
+        boolean found = false;
+        for (MatchOfficial o : league.getOfficials()) {
+            if (o.getName().toLowerCase().contains(query)) {
+                System.out.println(o);
+                found = true;
+            }
+        }
+        if (!found) System.out.println("No officials found matching: " + query);
     }
 
     // -------------------- Save & Exit --------------------

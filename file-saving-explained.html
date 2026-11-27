@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Saving in KPFL - Explained</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            line-height: 1.7;
+        }
+
+        header {
+            background-color: #1a1a2e;
+            color: white;
+            padding: 40px 60px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 1rem;
+            color: #aaa;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 0 30px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 36px 40px;
+            margin-bottom: 32px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            border-left: 5px solid #0f3460;
+        }
+
+        .section h2 {
+            font-size: 1.3rem;
+            color: #0f3460;
+            margin-bottom: 6px;
+        }
+
+        .section .file-tag {
+            display: inline-block;
+            background: #e8f0fe;
+            color: #0f3460;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-bottom: 16px;
+            font-family: monospace;
+        }
+
+        .section p {
+            margin-bottom: 14px;
+            font-size: 0.97rem;
+        }
+
+        pre {
+            background: #1e1e2e;
+            color: #cdd6f4;
+            padding: 22px 26px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.88rem;
+            line-height: 1.6;
+            margin: 16px 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .keyword  { color: #cba6f7; }
+        .type     { color: #89dceb; }
+        .string   { color: #a6e3a1; }
+        .comment  { color: #6c7086; font-style: italic; }
+        .method   { color: #89b4fa; }
+        .number   { color: #fab387; }
+
+        .flow {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .step-num {
+            background: #0f3460;
+            color: white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .step-text {
+            font-size: 0.95rem;
+        }
+
+        .step-text strong {
+            color: #0f3460;
+        }
+
+        .note {
+            background: #fff8e1;
+            border-left: 4px solid #f9a825;
+            padding: 14px 18px;
+            border-radius: 4px;
+            font-size: 0.92rem;
+            margin-top: 16px;
+        }
+
+        .diagram {
+            background: #1e1e2e;
+            color: #cdd6f4;
+            padding: 22px 26px;
+            border-radius: 6px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.88rem;
+            line-height: 2;
+            margin: 16px 0;
+        }
+
+        .diagram .arrow { color: #89b4fa; }
+        .diagram .box   { color: #a6e3a1; }
+        .diagram .file  { color: #fab387; }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            font-size: 0.85rem;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>File Saving in the KPFL System</h1>
+    <p>How data is written to disk and read back using Java's Object Serialization</p>
+</header>
+
+<div class="container">
+
+    <!-- OVERVIEW -->
+    <div class="section">
+        <h2>Overview — Sequential File Access</h2>
+        <div class="file-tag">Approach: Sequential I/O via Object Serialization</div>
+        <p>
+            The KPFL system uses <strong>sequential file access</strong>. This means the entire
+            <code>FootballLeague</code> object — including all teams, players, fixtures, results,
+            tickets, and shops — is written to a single binary file from start to finish in one pass.
+            When loading, it is read back the same way, from start to finish.
+        </p>
+        <p>
+            This is different from <strong>random access</strong> (which uses <code>RandomAccessFile</code>
+            and can jump to any byte position). Sequential access is simpler and suits this system
+            well because we always save and load the whole league at once.
+        </p>
+        <p>
+            The file is saved at: <code>data/league.dat</code>
+        </p>
+
+        <div class="diagram">
+<span class="box">FootballLeague object</span>  <span class="arrow">──────────────────────────────►</span>  <span class="file">data/league.dat</span>
+  (teams, players,          <span class="arrow">  ObjectOutputStream  </span>  (binary file on disk)
+   fixtures, results,
+   tickets, shops)
+
+<span class="file">data/league.dat</span>  <span class="arrow">──────────────────────────────►</span>  <span class="box">FootballLeague object</span>
+(binary file on disk)  <span class="arrow">  ObjectInputStream   </span>  (restored in memory)
+        </div>
+    </div>
+
+    <!-- SERIALIZABLE -->
+    <div class="section">
+        <h2>Step 1 — Making the Data Saveable: Serializable</h2>
+        <div class="file-tag">model/FootballLeague.java &nbsp;|&nbsp; model/FootballTeam.java &nbsp;|&nbsp; (all model classes)</div>
+        <p>
+            Before any object can be written to a file, its class must implement the
+            <code>Serializable</code> interface. This tells Java that it is safe to convert the
+            object into a stream of bytes. Every class in the model package implements it.
+        </p>
+        <p>
+            The <code>serialVersionUID</code> is a version number that Java uses to verify that
+            the class definition on disk matches the one in memory when loading. Without it, any
+            change to the class could cause a load failure.
+        </p>
+        <pre><span class="keyword">public class</span> <span class="type">FootballLeague</span> <span class="keyword">implements</span> <span class="type">Serializable</span> {
+    <span class="keyword">private static final long</span> serialVersionUID = <span class="number">1L</span>;
+
+    <span class="keyword">private</span> <span class="type">String</span> leagueName;
+    <span class="keyword">private</span> <span class="type">ArrayList</span>&lt;<span class="type">FootballTeam</span>&gt; teams;
+    <span class="keyword">private</span> <span class="type">ArrayList</span>&lt;<span class="type">Fixture</span>&gt; fixtures;
+    <span class="keyword">private</span> <span class="type">ArrayList</span>&lt;<span class="type">MatchResult</span>&gt; results;
+    <span class="keyword">private</span> <span class="type">ArrayList</span>&lt;<span class="type">Stadium</span>&gt; stadiums;
+    <span class="keyword">private</span> <span class="type">ArrayList</span>&lt;<span class="type">Ticket</span>&gt; tickets;
+    <span class="keyword">private</span> <span class="type">ArrayList</span>&lt;<span class="type">StadiumShop</span>&gt; shops;
+    <span class="comment">// ... all other fields</span>
+}</pre>
+        <div class="note">
+            Because <code>FootballLeague</code> contains <code>ArrayList</code>s of other objects
+            (like <code>FootballTeam</code>, <code>Player</code>, etc.), those classes must also
+            implement <code>Serializable</code>. Java serializes the entire object graph automatically.
+        </div>
+    </div>
+
+    <!-- FILEMANAGER SAVE -->
+    <div class="section">
+        <h2>Step 2 — Writing to File: ObjectOutputStream</h2>
+        <div class="file-tag">util/FileManager.java — save()</div>
+        <p>
+            The <code>save()</code> method writes the entire <code>FootballLeague</code> object
+            to disk. It uses two streams layered on top of each other:
+        </p>
+        <ul style="margin: 10px 0 16px 24px; font-size: 0.95rem;">
+            <li style="margin-bottom:6px;"><strong>FileOutputStream</strong> — opens (or creates) the file on disk and provides a raw byte channel to write into it.</li>
+            <li style="margin-bottom:6px;"><strong>ObjectOutputStream</strong> — wraps the FileOutputStream and adds the ability to serialize a full Java object into bytes.</li>
+        </ul>
+        <pre><span class="keyword">public static void</span> <span class="method">save</span>(<span class="type">FootballLeague</span> league) <span class="keyword">throws</span> <span class="type">IOException</span> {
+    <span class="keyword">new</span> <span class="type">File</span>(DATA_DIR).<span class="method">mkdirs</span>();  <span class="comment">// create "data/" folder if it doesn't exist</span>
+
+    <span class="type">ObjectOutputStream</span> oos = <span class="keyword">new</span> <span class="type">ObjectOutputStream</span>(
+                                  <span class="keyword">new</span> <span class="type">FileOutputStream</span>(FILE_PATH));
+
+    oos.<span class="method">writeObject</span>(league);  <span class="comment">// serializes the entire object to bytes</span>
+    oos.<span class="method">close</span>();              <span class="comment">// flushes the buffer and closes the file</span>
+}</pre>
+        <div class="flow">
+            <div class="flow-step">
+                <div class="step-num">1</div>
+                <div class="step-text"><strong>mkdirs()</strong> — creates the <code>data/</code> directory if it does not already exist, so the file has somewhere to go.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">2</div>
+                <div class="step-text"><strong>FileOutputStream</strong> — opens <code>data/league.dat</code> for writing. If the file already exists it is overwritten.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">3</div>
+                <div class="step-text"><strong>ObjectOutputStream</strong> — wraps the FileOutputStream. It writes a serialization header first, then the object's fields sequentially as bytes.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">4</div>
+                <div class="step-text"><strong>writeObject(league)</strong> — converts the entire FootballLeague (and every object it contains) into a byte stream and writes it into the file.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">5</div>
+                <div class="step-text"><strong>close()</strong> — flushes any remaining bytes from the buffer to disk and releases the file handle.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILEMANAGER LOAD -->
+    <div class="section">
+        <h2>Step 3 — Reading from File: ObjectInputStream</h2>
+        <div class="file-tag">util/FileManager.java — load()</div>
+        <p>
+            The <code>load()</code> method reads the binary file back and reconstructs the
+            <code>FootballLeague</code> object in memory. It mirrors the save process exactly,
+            using two streams in reverse:
+        </p>
+        <ul style="margin: 10px 0 16px 24px; font-size: 0.95rem;">
+            <li style="margin-bottom:6px;"><strong>FileInputStream</strong> — opens the existing file on disk and provides a raw byte channel to read from it.</li>
+            <li style="margin-bottom:6px;"><strong>ObjectInputStream</strong> — wraps the FileInputStream and deserializes the bytes back into a Java object.</li>
+        </ul>
+        <pre><span class="keyword">public static</span> <span class="type">FootballLeague</span> <span class="method">load</span>() <span class="keyword">throws</span> <span class="type">IOException</span>, <span class="type">ClassNotFoundException</span> {
+    <span class="type">ObjectInputStream</span> ois = <span class="keyword">new</span> <span class="type">ObjectInputStream</span>(
+                               <span class="keyword">new</span> <span class="type">FileInputStream</span>(FILE_PATH));
+
+    <span class="type">FootballLeague</span> league = (<span class="type">FootballLeague</span>) ois.<span class="method">readObject</span>(); <span class="comment">// deserialize</span>
+    ois.<span class="method">close</span>();
+    <span class="keyword">return</span> league;
+}</pre>
+        <div class="flow">
+            <div class="flow-step">
+                <div class="step-num">1</div>
+                <div class="step-text"><strong>FileInputStream</strong> — opens <code>data/league.dat</code> for reading from the beginning of the file (sequential).</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">2</div>
+                <div class="step-text"><strong>ObjectInputStream</strong> — reads and validates the serialization header, then reconstructs the object from the byte stream.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">3</div>
+                <div class="step-text"><strong>readObject()</strong> — returns a generic <code>Object</code>. It is cast to <code>FootballLeague</code> since we know that is what was saved.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">4</div>
+                <div class="step-text"><strong>ClassNotFoundException</strong> — thrown if the class definition cannot be found when deserializing. <strong>IOException</strong> is thrown if the file is corrupt or unreadable.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">5</div>
+                <div class="step-text"><strong>close()</strong> — releases the file handle after reading is complete.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SAVE FILE EXISTS -->
+    <div class="section">
+        <h2>Step 4 — Checking If a Save File Exists</h2>
+        <div class="file-tag">util/FileManager.java — saveFileExists()</div>
+        <p>
+            Before attempting to load, the system checks whether the file actually exists on disk.
+            This avoids a <code>FileNotFoundException</code> on a fresh run where no data has been
+            saved yet.
+        </p>
+        <pre><span class="keyword">public static boolean</span> <span class="method">saveFileExists</span>() {
+    <span class="keyword">return new</span> <span class="type">File</span>(FILE_PATH).<span class="method">exists</span>();
+}</pre>
+        <p>
+            <code>File.exists()</code> simply checks whether the path <code>data/league.dat</code>
+            exists on the filesystem. It does not open or read the file.
+        </p>
+    </div>
+
+    <!-- MAIN -->
+    <div class="section">
+        <h2>Step 5 — Startup: Detecting and Loading a Save File</h2>
+        <div class="file-tag">Main.java</div>
+        <p>
+            When the program starts, <code>Main</code> calls <code>saveFileExists()</code>. If a
+            file is found, the user is asked whether they want to load it. If they say yes,
+            <code>FileManager.load()</code> is called. If loading fails (corrupted file, etc.),
+            the system falls back to a fresh league.
+        </p>
+        <pre><span class="keyword">if</span> (<span class="type">FileManager</span>.<span class="method">saveFileExists</span>()) {
+    <span class="type">Scanner</span> sc = <span class="keyword">new</span> <span class="type">Scanner</span>(<span class="type">System</span>.in);
+    <span class="type">System</span>.out.<span class="method">print</span>(<span class="string">"Saved data found. Load it? (yes/no): "</span>);
+    <span class="type">String</span> answer = sc.<span class="method">nextLine</span>().<span class="method">trim</span>();
+
+    <span class="keyword">if</span> (answer.<span class="method">equalsIgnoreCase</span>(<span class="string">"yes"</span>)) {
+        <span class="keyword">try</span> {
+            league = <span class="type">FileManager</span>.<span class="method">load</span>();
+            <span class="type">System</span>.out.<span class="method">println</span>(<span class="string">"League data loaded successfully."</span>);
+        } <span class="keyword">catch</span> (<span class="type">IOException</span> | <span class="type">ClassNotFoundException</span> e) {
+            <span class="type">System</span>.out.<span class="method">println</span>(<span class="string">"Could not load saved data: "</span> + e.<span class="method">getMessage</span>());
+            <span class="type">System</span>.out.<span class="method">println</span>(<span class="string">"Starting fresh."</span>);
+            league = <span class="keyword">new</span> <span class="type">FootballLeague</span>(<span class="string">"Kingston Premier Football League"</span>);
+        }
+    } <span class="keyword">else</span> {
+        league = <span class="keyword">new</span> <span class="type">FootballLeague</span>(<span class="string">"Kingston Premier Football League"</span>);
+    }
+} <span class="keyword">else</span> {
+    league = <span class="keyword">new</span> <span class="type">FootballLeague</span>(<span class="string">"Kingston Premier Football League"</span>);
+}</pre>
+    </div>
+
+    <!-- MENU SAVE ON EXIT -->
+    <div class="section">
+        <h2>Step 6 — Saving on Exit</h2>
+        <div class="file-tag">ui/Menu.java — saveAndExit()</div>
+        <p>
+            When the user selects option <strong>0</strong> from the main menu, <code>saveAndExit()</code>
+            is called. It passes the current <code>FootballLeague</code> object to
+            <code>FileManager.save()</code>, which writes everything to disk before the program ends.
+        </p>
+        <pre><span class="keyword">private void</span> <span class="method">saveAndExit</span>() {
+    <span class="keyword">try</span> {
+        <span class="type">FileManager</span>.<span class="method">save</span>(league);
+        <span class="type">System</span>.out.<span class="method">println</span>(<span class="string">"League data saved. Goodbye!"</span>);
+    } <span class="keyword">catch</span> (<span class="type">IOException</span> e) {
+        <span class="type">System</span>.out.<span class="method">println</span>(<span class="string">"Warning: could not save data. "</span> + e.<span class="method">getMessage</span>());
+    }
+}</pre>
+        <div class="note">
+            The save only happens when the user exits cleanly through option 0. If the program is
+            force-closed, unsaved changes are lost. A more robust system would auto-save after
+            every change, but for this project a single save on exit is sufficient.
+        </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="section">
+        <h2>Summary — Full Flow</h2>
+        <div class="flow">
+            <div class="flow-step">
+                <div class="step-num">1</div>
+                <div class="step-text">All model classes implement <strong>Serializable</strong> so Java can convert them to bytes.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">2</div>
+                <div class="step-text"><strong>FileOutputStream</strong> provides the connection to the physical file on disk.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">3</div>
+                <div class="step-text"><strong>ObjectOutputStream</strong> wraps it and serializes the entire object graph sequentially into that file.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">4</div>
+                <div class="step-text">On load, <strong>FileInputStream</strong> opens the file and <strong>ObjectInputStream</strong> reads and reconstructs the object from start to finish.</div>
+            </div>
+            <div class="flow-step">
+                <div class="step-num">5</div>
+                <div class="step-text"><strong>Main.java</strong> checks for the file at startup and prompts the user. <strong>Menu.java</strong> triggers the save on exit.</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    KPFL Management System &mdash; File Persistence Documentation
+</footer>
+
+</body>
+</html>
